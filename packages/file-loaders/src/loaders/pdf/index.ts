@@ -1,38 +1,13 @@
 import { readFile } from 'node:fs/promises';
 
 import debug from 'debug';
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import type * as Pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import type { TextContent } from 'pdfjs-dist/types/src/display/api';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 import type { DocumentPage, FileLoaderInterface } from '../../types';
-import { installDomMatrixPolyfill } from './domMatrix';
+import { loadPdfjs, openPdf, readPdfPageText } from './document';
 import { promptTemplate } from './prompt';
 
 const log = debug('file-loaders:pdf');
-
-type PdfjsModule = typeof Pdfjs;
-
-let pdfjsPromise: Promise<PdfjsModule> | null = null;
-
-/**
- * pdfjs-dist reads `globalThis.DOMMatrix` while its own module body evaluates, so
- * the polyfill has to land first. A static import would hoist above any setup
- * statement, hence the deferred import.
- */
-const loadPdfjs = (): Promise<PdfjsModule> => {
-  pdfjsPromise ??= (async () => {
-    installDomMatrixPolyfill();
-
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    // @ts-ignore
-    await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-
-    return pdfjs;
-  })();
-
-  return pdfjsPromise;
-};
 
 /**
  * Loads PDF files page by page using the official pdfjs-dist library.
@@ -41,21 +16,13 @@ export class PdfLoader implements FileLoaderInterface {
   private pdfInstance: PDFDocumentProxy | null = null;
 
   private async getPDFFile(filePath: string) {
-    // GlobalWorkerOptions.workerSrc should have been set at the module level.
-    // We are now relying on pdfjs-dist to use this path when it creates a worker.
-    const { getDocument } = await loadPdfjs();
-
     log('Reading PDF file:', filePath);
     const dataBuffer = await readFile(filePath);
     log('PDF file read successfully, size:', dataBuffer.length, 'bytes');
 
-    const loadingTask = getDocument({
-      data: new Uint8Array(dataBuffer.buffer, dataBuffer.byteOffset, dataBuffer.length),
-      useSystemFonts: true,
-    });
-
-    log('PDF document loading task created');
-    const pdf = await loadingTask.promise;
+    const pdf = await openPdf(
+      new Uint8Array(dataBuffer.buffer, dataBuffer.byteOffset, dataBuffer.length),
+    );
     log('PDF document loaded successfully, pages:', pdf.numPages);
     return pdf;
   }
@@ -70,33 +37,7 @@ export class PdfLoader implements FileLoaderInterface {
 
       for (let i = 1; i <= pdf.numPages; i += 1) {
         log(`Loading page ${i}/${pdf.numPages}`);
-        const page: PDFPageProxy = await pdf.getPage(i);
-        const content: TextContent = await page.getTextContent();
-        log(`Page ${i} text content retrieved, items:`, content.items.length);
-
-        // --- Revert to EXACT Simple Langchain PDFLoader Logic ---
-        let lastY;
-        const textItems = [];
-        for (const item of content.items) {
-          // Ensure 'str' exists and potentially filter empty strings if needed, though Langchain's snippet doesn't explicitly filter empties
-          if ('str' in item) {
-            if (lastY === item.transform[5] || !lastY) {
-              // Exact check from Langchain
-              textItems.push(item.str);
-            } else {
-              // Exact else from Langchain for Y change
-              textItems.push(`\n${item.str}`);
-            }
-            // Update lastY, Langchain's snippet doesn't use destructuring here
-            lastY = item.transform[5];
-          }
-        }
-
-        const pageText = textItems.join(''); // Join with empty separator
-        // --- End Revert to Simple Langchain Logic ---
-
-        // Clean the final text (keep null character removal)
-        const cleanedPageContent = pageText.replaceAll('\0', '');
+        const cleanedPageContent = await readPdfPageText(pdf, i);
 
         // Calculate stats based on the final content
         const pageLines = cleanedPageContent.split('\n');
@@ -110,10 +51,6 @@ export class PdfLoader implements FileLoaderInterface {
           metadata: { pageNumber: i },
           pageContent: cleanedPageContent,
         });
-
-        // Clean up page resources
-        log(`Cleaning up page ${i} resources`);
-        page.cleanup();
       }
 
       // Clean up document resources

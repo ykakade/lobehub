@@ -24,6 +24,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 
+// @ts-expect-error bare `node` runs this file too and needs the extension (nodeEntryImports.test.ts)
+import { createInlineCMapModule, PDF_CMAP_MODULE } from '../plugins/vite/inlinePdfCMaps.ts';
+
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(appRoot, 'package.json'));
 
@@ -245,6 +248,17 @@ const inlineLoroWasmPlugin = {
   },
 };
 
+/** The PDF loader reads pdfjs' character maps from `node_modules`, which the artifact runs without. */
+const inlinePdfCMapsPlugin = {
+  name: 'inline-pdf-cmaps',
+  setup(build: import('esbuild').PluginBuild) {
+    build.onLoad({ filter: PDF_CMAP_MODULE }, ({ path: modulePath }) => ({
+      contents: createInlineCMapModule(modulePath),
+      loader: 'js',
+    }));
+  },
+};
+
 export const buildFileParseWorker = async ({
   outdir = FILE_PARSE_WORKER_OUTDIR,
 }: BuildOptions = {}) => {
@@ -272,7 +286,7 @@ export const buildFileParseWorker = async ({
     outExtension: { '.js': '.mjs' },
     outdir,
     platform: 'node',
-    plugins: [inlineLoroWasmPlugin],
+    plugins: [inlineLoroWasmPlugin, inlinePdfCMapsPlugin],
     target: 'node24',
     tsconfig: path.join(appRoot, 'tsconfig.json'),
   });

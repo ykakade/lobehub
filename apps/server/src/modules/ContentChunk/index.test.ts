@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 
 import { FileParseBudgetError } from '@lobechat/file-loaders';
+import {
+  buildPredefinedCMapPdf,
+  PREDEFINED_CMAP_CASES,
+} from '@lobechat/file-loaders/src/loaders/pdf/testUtils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { knowledgeEnv } from '@/envs/knowledge';
@@ -479,6 +483,38 @@ describe('PDF binary chunking regression', () => {
       const chunks = await loader.partitionContent('report.pdf', textPdf);
       expect(chunks.map((chunk) => chunk.pageContent).join('\n')).toContain('简单报告');
     }
+  });
+
+  it.each(PREDEFINED_CMAP_CASES)(
+    'keeps $text when the PDF only names the character map $encoding',
+    async (testCase) => {
+      const { ChunkingLoader: RealChunkingLoader } = await vi.importActual<{
+        ChunkingLoader: typeof ChunkingLoader;
+      }>('@/libs/document-loaders');
+
+      const chunks = await new RealChunkingLoader().partitionContent(
+        'invoice.pdf',
+        buildPredefinedCMapPdf([testCase]),
+      );
+
+      expect(chunks.map((chunk) => chunk.pageContent)).toEqual([`${testCase.text}\nTotal 12,800`]);
+    },
+  );
+
+  it('indexes CJK radical code points as the characters people search for', async () => {
+    const { ChunkingLoader: RealChunkingLoader } = await vi.importActual<{
+      ChunkingLoader: typeof ChunkingLoader;
+    }>('@/libs/document-loaders');
+    const textPdf = await readFile(
+      new URL(
+        '../../../../../packages/file-loaders/src/loaders/pdf/fixtures/test.pdf',
+        import.meta.url,
+      ),
+    );
+
+    const chunks = await new RealChunkingLoader().partitionContent('report.pdf', textPdf);
+
+    expect(chunks.map((chunk) => chunk.pageContent).join('\n')).toContain('占位符文本');
   });
 
   it('still rejects malformed PDFs as loader errors', async () => {

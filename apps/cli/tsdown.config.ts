@@ -1,5 +1,7 @@
 import { defineConfig } from 'tsdown';
 
+import { inlinePdfCMaps } from '../../plugins/vite/inlinePdfCMaps.ts';
+
 export default defineConfig({
   banner: { js: '#!/usr/bin/env node' },
   clean: true,
@@ -44,6 +46,7 @@ export default defineConfig({
     codeSplitting: false,
   },
   platform: 'node',
+  plugins: [inlinePdfCMaps()],
   // Bundled CommonJS modules such as write-file-atomic use __filename.
   shims: true,
   // Matches the `engines.node` floor: reading a compressed trace snapshot needs

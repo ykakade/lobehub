@@ -1,10 +1,14 @@
 /**
  * @vitest-environment node
  */
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import {
+  buildPredefinedCMapPdf,
+  PREDEFINED_CMAP_CASES,
+} from '@lobechat/file-loaders/src/loaders/pdf/testUtils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createFileParseRunner } from '../apps/server/src/services/fileParse/runner';
@@ -55,6 +59,30 @@ describe('buildFileParseWorker', () => {
 
     expect(document.content.trim().length).toBeGreaterThan(0);
     expect(document.metadata.error).toBeUndefined();
+  });
+
+  it('keeps CJK text whose PDF names a predefined character map, without node_modules', async () => {
+    const runner = createFileParseRunner({ workerPath: () => workerPath });
+    const content = buildPredefinedCMapPdf(PREDEFINED_CMAP_CASES);
+    const filePath = path.join(dir, 'predefined-cmaps.pdf');
+    await writeFile(filePath, content);
+
+    const document = await runner.run<{ content: string }>({
+      filePath,
+      kind: 'file',
+      mode: 'file',
+    });
+    const chunks = await runner.run<Array<{ pageContent: string }>>({
+      content,
+      filename: 'predefined-cmaps.pdf',
+      kind: 'chunk',
+    });
+
+    const chunked = chunks.map((chunk) => chunk.pageContent).join('\n');
+    for (const { text } of PREDEFINED_CMAP_CASES) {
+      expect(document.content).toContain(text);
+      expect(chunked).toContain(text);
+    }
   });
 
   // The chunking job runs the knowledge-base loaders, which load their libraries lazily: each one

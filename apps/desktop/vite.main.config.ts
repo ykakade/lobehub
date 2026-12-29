@@ -4,6 +4,7 @@ import { defineConfig, type UserConfig } from 'vite';
 import zodCompiler from 'zod-compiler/vite';
 
 import { viteCompletionSounds } from '../../plugins/vite/completionSounds';
+import { inlinePdfCMaps } from '../../plugins/vite/inlinePdfCMaps';
 import { viteOsPlatformResolve } from '../../plugins/vite/osPlatformResolve';
 import { externalRuntimeModules } from './external-runtime-deps.config.mjs';
 import { getNativeExternalDependencies } from './native-deps.config.mjs';
@@ -75,7 +76,7 @@ export default defineConfig(async (env) => {
           manualChunks(id: string) {
             const normalizedId = id.replaceAll('\\', '/').split('?')[0];
 
-            if (/apps\/desktop\/src\/main\/core\/App\.ts$/.test(normalizedId)) {
+            if (normalizedId.endsWith('apps/desktop/src/main/core/App.ts')) {
               return 'main-app';
             }
 
@@ -129,6 +130,7 @@ export default defineConfig(async (env) => {
     },
     plugins: [
       viteOsPlatformResolve(),
+      inlinePdfCMaps(),
       zodCompiler(),
       viteCompletionSounds({ aiffDir: path.resolve(__dirname, 'resources/sounds') }),
     ],

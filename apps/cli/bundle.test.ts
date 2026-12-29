@@ -7,6 +7,10 @@ import { promisify } from 'node:util';
 import { build } from 'tsdown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import {
+  buildPredefinedCMapPdf,
+  PREDEFINED_CMAP_CASES,
+} from '../../packages/file-loaders/src/loaders/pdf/testUtils';
 import config from './tsdown.config';
 
 const execFileAsync = promisify(execFile);
@@ -84,6 +88,17 @@ describe('CLI bundle', () => {
 
     expect(result.success).toBe(true);
     expect(result.state.content).toBe('hello\nworld\n');
+  });
+
+  it('keeps CJK text whose PDF names a predefined character map', async () => {
+    const filePath = path.join(workDir, 'predefined-cmaps.pdf');
+    await writeFile(filePath, buildPredefinedCMapPdf(PREDEFINED_CMAP_CASES));
+
+    const result = await readFileWithBundle(filePath);
+
+    for (const { text } of PREDEFINED_CMAP_CASES) {
+      expect(result.state.content).toContain(text);
+    }
   });
 
   it('refuses an extensionless binary file by sniffing its content', async () => {
