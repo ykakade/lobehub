@@ -16,6 +16,7 @@ import {
   notifyDesktopAgentFailed,
 } from '@/store/chat/utils/desktopNotification';
 import {
+  getDeclaredTopicTitleFromMessages,
   hasCompletedAssistantText,
   isAudioOnlyFirstUserMessage,
 } from '@/store/chat/utils/topicTitle';
@@ -258,6 +259,14 @@ export const buildRunLifecycle = (
         __DEV__ && process.env.NEXT_PUBLIC_DEV_DISABLE_AUTO_TOPIC === '1';
 
       const applyTopicTitle = async (tid: string, messages: UIChatMessage[]) => {
+        const declaredTitle = getDeclaredTopicTitleFromMessages(messages);
+        if (declaredTitle) {
+          const topic = topicSelectors.getTopicById(tid)(get());
+          if (!topic || topic.title !== declaredTitle) {
+            await get().internal_updateTopic(tid, { title: declaredTitle });
+          }
+          return;
+        }
         if (!shouldSliceTopicTitle) {
           await get().summaryTopicTitle(tid, messages);
           return;

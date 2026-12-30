@@ -123,6 +123,29 @@ describe('topic action', () => {
       expect(topicId).toEqual('new-topic-id');
     });
 
+    it.each(['createTopic', 'saveToTopic'] as const)(
+      '%s preserves a declaration when saving an existing conversation',
+      async (method) => {
+        const agentId = 'session-id';
+        const messages = [
+          { content: 'Title: Project  plan\nDetails', id: 'message1', role: 'user' },
+          { content: 'Title: Later', id: 'message2', role: 'user' },
+        ] as UIChatMessage[];
+        const summaryTopicTitle = vi.fn().mockResolvedValue(undefined);
+        useChatStore.setState({
+          activeAgentId: agentId,
+          messagesMap: { [messageMapKey({ agentId })]: messages },
+          summaryTopicTitle,
+        });
+        const create = vi.spyOn(topicService, 'createTopic').mockResolvedValue('new-topic-id');
+
+        await useChatStore.getState()[method]();
+
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Project  plan' }));
+        expect(summaryTopicTitle).not.toHaveBeenCalled();
+      },
+    );
+
     it('should fire the title summary without blocking saveToTopic', async () => {
       const { result } = renderHook(() => useChatStore());
       const messages = [{ id: 'message1' }, { id: 'message2' }] as UIChatMessage[];

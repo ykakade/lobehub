@@ -28,6 +28,7 @@ import {
 import { issueWorktreeReceipt } from '@/server/services/worktreeCleanup/receipt';
 import { countNewTopic } from '@/server/utils/agentRuntimeHostObservation';
 import { toTitleText } from '@/utils/markdownToTxt';
+import { parseDeclaredTopicTitle } from '@/utils/topicTitle';
 
 import { assertAgentRelayHop } from '../sourceAttribution';
 import type { InternalExecAgentParams } from '../types';
@@ -204,7 +205,7 @@ export const submitWorktreeTurn = async (
       ownerToken: receipt?.token,
     },
   };
-  const title = input.title ?? toTitleText(prompt).slice(0, 50);
+  const title = input.title ?? parseDeclaredTopicTitle(prompt) ?? toTitleText(prompt).slice(0, 50);
 
   const outcome = await newTopicOutcome(deps, {
     agentConfig,

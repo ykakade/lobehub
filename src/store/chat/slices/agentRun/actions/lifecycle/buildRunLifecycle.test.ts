@@ -790,6 +790,80 @@ describe('buildRunLifecycle.afterUserMessagePersisted — topic title (all runti
     expect(store.summaryTopicTitle).toHaveBeenCalledWith('t1', storedMessages);
   });
 
+  it('applies a declared title verbatim without invoking automatic summarization', async () => {
+    const { get, store } = makeStore();
+    store.topicDataMap = {
+      [topicMapKey({ agentId: 'a1' })]: {
+        items: [{ id: 't1', title: 'defaultTitle' }],
+        total: 1,
+      },
+    } as any;
+    const messages = [
+      {
+        content: 'Topic name: Onboarding   Checklist\r\nPlease review the file.',
+        id: 'm1',
+        role: 'user',
+      } as any,
+    ];
+
+    await lifecycle('gateway', get, 'top_level').afterUserMessagePersisted(
+      persistedEvent('gateway', 'top_level', { isCreateNewTopic: true, messages, topicId: 't1' }),
+    );
+
+    expect(store.summaryTopicTitle).not.toHaveBeenCalled();
+    expect(store.internal_updateTopic).toHaveBeenCalledWith('t1', {
+      title: 'Onboarding   Checklist',
+    });
+  });
+
+  it('keeps an already-persisted declared title without rewriting or summarizing it', async () => {
+    const { get, store } = makeStore();
+    store.topicDataMap = {
+      [topicMapKey({ agentId: 'a1' })]: {
+        items: [{ id: 't1', title: 'Onboarding   Checklist' }],
+        total: 1,
+      },
+    } as any;
+    const messages = [
+      {
+        content: 'Title: Onboarding   Checklist\nbody',
+        id: 'm1',
+        role: 'user',
+      } as any,
+    ];
+
+    await lifecycle('client', get, 'top_level').afterUserMessagePersisted(
+      persistedEvent('client', 'top_level', { isCreateNewTopic: true, messages, topicId: 't1' }),
+    );
+
+    expect(store.summaryTopicTitle).not.toHaveBeenCalled();
+    expect(store.internal_updateTopic).not.toHaveBeenCalled();
+  });
+
+  it('does not use a later marker or an empty first-line value as the title', async () => {
+    const { get, store } = makeStore();
+
+    await lifecycle('gateway', get, 'top_level').afterUserMessagePersisted(
+      persistedEvent('gateway', 'top_level', {
+        isCreateNewTopic: true,
+        messages: [
+          { content: 'ordinary prompt', id: 'm1', role: 'user' },
+          { content: 'Title: Later marker', id: 'm2', role: 'user' },
+        ] as any,
+        topicId: 't1',
+      }),
+    );
+    await lifecycle('gateway', get, 'top_level').afterUserMessagePersisted(
+      persistedEvent('gateway', 'top_level', {
+        isCreateNewTopic: true,
+        messages: [{ content: 'Title:  \r\nNext line', id: 'm3', role: 'user' }] as any,
+        topicId: 't1',
+      }),
+    );
+
+    expect(store.summaryTopicTitle).toHaveBeenCalledTimes(2);
+  });
+
   it('does NOT title for a sub_agent run', async () => {
     const { get, store } = makeStore();
 

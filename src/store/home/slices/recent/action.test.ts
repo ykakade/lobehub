@@ -498,6 +498,23 @@ describe('recents follow a conversation as it is sent', () => {
     expect(sidebarIds()).toEqual(['tpc_new', 'old']);
   });
 
+  it('uses an explicitly declared title for the optimistic row', async () => {
+    await load([item('old', 'Old', 'topic')], [item('old', 'Old', 'topic')]);
+    let topic!: NewRecentTopic;
+    act(() => {
+      topic = useHomeStore.getState().startRecentTopic({
+        agentId: 'agt_1',
+        message: 'Topic name: Trip   Plan\r\nBody',
+      });
+    });
+
+    expect(useHomeStore.getState().recentListMap[SIDEBAR]?.[0]).toMatchObject({
+      title: 'Trip   Plan',
+    });
+
+    act(() => topic.discard());
+  });
+
   it('keeps the new row through a refetch, and never persists it unconfirmed', async () => {
     await load([item('old', 'Old', 'topic')]);
     start();

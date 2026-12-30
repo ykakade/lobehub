@@ -293,6 +293,14 @@ describe('AiAgentService.execAgent - client-minted ids', () => {
     expect(mockTopicCreate.mock.calls[0][0]).toMatchObject({ title: 'dup test' });
   });
 
+  it('uses an explicitly declared title for a new topic', async () => {
+    await service.execAgent({
+      agentId: 'agent-1',
+      prompt: 'Title: Release   Checklist\nPlease review the branch.',
+    });
+    expect(mockTopicCreate.mock.calls[0][0]).toMatchObject({ title: 'Release   Checklist' });
+  });
+
   it('leaves inline image references out of a scheduled topic title', async () => {
     await service.scheduleAgentRun({
       agentId: 'agent-1',
@@ -300,6 +308,15 @@ describe('AiAgentService.execAgent - client-minted ids', () => {
       runAt: new Date(Date.now() + 60000).toISOString(),
     });
     expect(mockTopicCreate.mock.calls[0][0]).toMatchObject({ title: 'dup test' });
+  });
+
+  it('uses an explicitly declared title for a scheduled topic', async () => {
+    await service.scheduleAgentRun({
+      agentId: 'agent-1',
+      prompt: '话题命名：每周  规划\r\n稍后执行',
+      runAt: new Date(Date.now() + 60000).toISOString(),
+    });
+    expect(mockTopicCreate.mock.calls[0][0]).toMatchObject({ title: '每周  规划' });
   });
 
   it('does not recreate or snapshot an existing group topic', async () => {

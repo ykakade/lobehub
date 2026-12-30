@@ -35,7 +35,7 @@ import { resolveToolMode } from '@/helpers/executionTarget';
 import { resolveModelExtendParamsForUser } from '@/server/modules/AgentRuntime/adapters/serverCallLlmContextHints';
 import type { AgentConfigWithId } from '@/server/services/agent';
 import { getScopedOnlineDevices } from '@/server/services/deviceGateway/scopedDevices';
-import { toTitleText } from '@/utils/markdownToTxt';
+import { resolveTopicPreview } from '@/utils/topicTitle';
 
 import type { DeviceAccessReason } from '../deviceAccessPolicy';
 import { resolveDeviceAccessPolicy } from '../deviceAccessPolicy';
@@ -522,7 +522,6 @@ export const resolveTurnTarget = async (
         taskId: operationTaskId,
       });
 
-      const fallbackTitleSource = toTitleText(prompt);
       const snapshot = await resolveNewTopicSnapshot(deps, agentConfig);
       const metadataWithSnapshot = await withProjectSandbox(deps, {
         agentId: resolvedAgentId,
@@ -562,10 +561,7 @@ export const resolveTurnTarget = async (
         // what lets share reads be scoped per visitor (`queryBySender` /
         // `countMessagesBySender`).
         senderId: shareGate?.visitorUserId,
-        title:
-          title !== undefined
-            ? title
-            : fallbackTitleSource.slice(0, 50) + (fallbackTitleSource.length > 50 ? '...' : ''),
+        title: title ?? resolveTopicPreview(prompt),
         trigger,
       };
       // Share-visitor runs insert the topic only under the share's row lock, so

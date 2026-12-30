@@ -18,6 +18,7 @@ import { recentService } from '@/services/recent';
 import { taskService } from '@/services/task';
 import { topicService } from '@/services/topic';
 import { topicListResource } from '@/store/chat/slices/topic/projection';
+import { resolveNewTopicTitle } from '@/store/chat/utils/topicTitle';
 import type { HomeStore } from '@/store/home/store';
 import {
   pageListResource,
@@ -28,7 +29,6 @@ import { taskGroupListResource, taskListResource } from '@/store/task/slices/lis
 import type { StoreSetter } from '@/store/types';
 import { useUserStore } from '@/store/user';
 import { userProfileSelectors } from '@/store/user/selectors';
-import { toTitleText } from '@/utils/markdownToTxt';
 import { setNamespace } from '@/utils/storeDebug';
 
 import { type RecentEntityRef, toRecentEntityRef } from './initialState';
@@ -235,7 +235,7 @@ export class RecentActionImpl {
       id: generateEntityId('topics'),
       routePath: TOPIC_DRAFT_URL(agentId),
       status: null,
-      title: toTitleText(message).slice(0, 80) || t('defaultTitle', { ns: 'topic' }),
+      title: resolveNewTopicTitle(message) || t('defaultTitle', { ns: 'topic' }),
       type: 'topic',
       updatedAt: new Date(),
       userId: userProfileSelectors.userId(useUserStore.getState()),

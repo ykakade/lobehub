@@ -3,6 +3,7 @@ import { t } from 'i18next';
 
 import { topicService } from '@/services/topic';
 import { snapshotAgentModel, snapshotAgentReasoning } from '@/store/chat/utils/snapshotAgentModel';
+import { getDeclaredTopicTitleFromMessages } from '@/store/chat/utils/topicTitle';
 import type { CreateTopicParams } from '@/types/topic';
 import { setNamespace } from '@/utils/storeDebug';
 
@@ -47,7 +48,7 @@ export const createTopicCreationActions = ({ get, set }: TopicActionContext) => 
     const topicId = await internal_createTopic({
       ...modelSnapshot,
       ...(reasoningSnapshot ? { metadata: reasoningSnapshot } : {}),
-      title: t('defaultTitle', { ns: 'topic' }),
+      title: getDeclaredTopicTitleFromMessages(messages) ?? t('defaultTitle', { ns: 'topic' }),
       messages: messages.map((m) => m.id),
       sessionId: targetSessionId,
     });
@@ -64,18 +65,20 @@ export const createTopicCreationActions = ({ get, set }: TopicActionContext) => 
     const { activeAgentId, summaryTopicTitle, internal_createTopic } = get();
     const targetSessionId = sessionId || activeAgentId;
 
-    // 1. create topic and bind these messages
+    const declaredTitle = getDeclaredTopicTitleFromMessages(messages);
     const modelSnapshot = snapshotAgentModel(targetSessionId);
     const reasoningSnapshot = await snapshotAgentReasoning(targetSessionId, modelSnapshot);
     const topicId = await internal_createTopic({
       ...modelSnapshot,
       ...(reasoningSnapshot ? { metadata: reasoningSnapshot } : {}),
-      title: t('defaultTitle', { ns: 'topic' }),
+      title: declaredTitle ?? t('defaultTitle', { ns: 'topic' }),
       messages: messages.map((m) => m.id),
       sessionId: targetSessionId,
     });
 
-    // 2. auto summary topic Title — fire-and-forget; the title streams into the
+    if (declaredTitle) return topicId;
+
+    // Auto summary topic title — fire-and-forget; the title streams into the
     // row as it generates, no separate loading affordance needed.
     void summaryTopicTitle(topicId, messages).catch((error) => {
       console.error('[saveToTopic] Failed to summarize topic title:', error);

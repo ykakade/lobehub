@@ -147,6 +147,18 @@ describe('submitWorktreeTurn', () => {
     });
   });
 
+  it('uses an explicitly declared title from the first message when no title is given', async () => {
+    const input = {
+      ...request(),
+      prompt: 'Topic name: Worktree   Run\nPlease inspect the branch.',
+    };
+
+    const { topic } = await submitWorktreeTurn(deps, input);
+
+    expect(topic).toMatchObject({ title: 'Worktree   Run' });
+    expect((await messageModel.findById(input.userMessageId))?.content).toBe(input.prompt);
+  });
+
   it('records the title, parent topic, trigger and sending agent of a CLI send', async () => {
     const parentTopicId = generateEntityId('topics');
     await db.insert(topics).values({ agentId, id: parentTopicId, userId });

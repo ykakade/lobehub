@@ -12,7 +12,7 @@ import {
   startsOnGo,
 } from '@/server/services/goAgentRuntime/start/support';
 import { countNewTopic } from '@/server/utils/agentRuntimeHostObservation';
-import { toTitleText } from '@/utils/markdownToTxt';
+import { resolveTopicPreview } from '@/utils/topicTitle';
 
 import { type PrecreatedTopicDeps, resolvePrecreatedTopicConfig } from './precreatedTopic';
 import { resolveNewTopicSnapshot } from './turnSetup';
@@ -58,7 +58,6 @@ export const scheduleAgentRun = async (
   });
   const resolvedAgentId = agentConfig.id;
 
-  const titleSource = toTitleText(prompt);
   const snapshot = await resolveNewTopicSnapshot(
     { db: deps.db, userId: deps.userId, workspaceId: deps.workspaceId },
     agentConfig,
@@ -81,7 +80,7 @@ export const scheduleAgentRun = async (
     // A scheduled run is still an ordinary user chat, just deferred — so it
     // keeps the `chat` trigger and stays in the main sidebar (where its
     // `scheduled` status renders a clock), unlike system-owned cron topics.
-    title: titleSource.slice(0, 50) + (titleSource.length > 50 ? '...' : ''),
+    title: resolveTopicPreview(prompt),
     trigger: 'chat',
   };
   const topic = await deps.topicModel.create(newTopic, topicId);

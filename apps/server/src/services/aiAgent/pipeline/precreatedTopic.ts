@@ -7,7 +7,7 @@ import type { AgentConfigWithId } from '@/server/services/agent';
 import { AgentService } from '@/server/services/agent';
 import { newTopicOutcome } from '@/server/services/goAgentRuntime/start/support';
 import { countNewTopic } from '@/server/utils/agentRuntimeHostObservation';
-import { toTitleText } from '@/utils/markdownToTxt';
+import { resolveTopicPreview } from '@/utils/topicTitle';
 
 import { resolveRunAgentConfig } from './resolveRunAgentConfig';
 import { resolveNewTopicSnapshot } from './turnSetup';
@@ -79,10 +79,7 @@ export const createGroupAgentTopic = async (
     newTopic,
   }: Pick<ExecGroupAgentParams, 'agentId' | 'groupId' | 'message' | 'newTopic'>,
 ): Promise<string> => {
-  const fallbackTitleSource = toTitleText(message);
-  const topicTitle =
-    newTopic?.title ||
-    fallbackTitleSource.slice(0, 50) + (fallbackTitleSource.length > 50 ? '...' : '');
+  const topicTitle = newTopic?.title || resolveTopicPreview(message);
   const agentConfig = await resolvePrecreatedTopicConfig(deps, agentId);
   const snapshot = await resolveNewTopicSnapshot(
     { db: deps.db, userId: deps.userId, workspaceId: deps.workspaceId },

@@ -60,6 +60,39 @@ describe('topic action', () => {
       expect(useChatStore.getState().activeAgentId).toBe('unrelated-agent');
     });
 
+    it('keeps manual AI rename working for a topic whose first message declares a title', async () => {
+      const topicId = 'topic-declared';
+      const messages = [
+        { content: 'Title: Declared\nbody', id: 'message-1', role: 'user' },
+      ] as UIChatMessage[];
+      const { result } = renderHook(() => useChatStore());
+
+      await act(async () => {
+        useChatStore.setState({
+          topicDataMap: {
+            [topicMapKey({ agentId: 'test' })]: topicPage(
+              [{ id: topicId, title: 'Declared' }] as ChatTopic[],
+              1,
+            ),
+          },
+          activeAgentId: 'test',
+        });
+      });
+
+      vi.spyOn(messageService, 'getMessages').mockResolvedValue(messages);
+      const generateSpy = vi.spyOn(aiChatService, 'generateJSON').mockResolvedValue({
+        data: { title: 'AI Renamed' },
+      } as never);
+      const update = vi.spyOn(result.current, 'internal_updateTopic').mockResolvedValue(undefined);
+
+      await act(async () => {
+        await result.current.autoRenameTopicTitle(topicId, 'test');
+      });
+
+      expect(generateSpy).toHaveBeenCalledOnce();
+      expect(update).toHaveBeenCalledWith(topicId, { title: 'AI Renamed' });
+    });
+
     it('should wait for assistant text before summarizing an audio-only conversation', async () => {
       const topicId = 'topic-1';
       const messages = [
