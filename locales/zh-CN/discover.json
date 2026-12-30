@@ -404,6 +404,8 @@
   "mcp.details.schema.resources.table.uri": "URI",
   "mcp.details.schema.resources.title": "资源列表",
   "mcp.details.schema.title": "连接器功能",
+  "mcp.details.schema.tools.contextTokens": "约 {{tokens}} 个 Token",
+  "mcp.details.schema.tools.contextTokensTooltip": "估算所有工具定义占用的上下文 Token 数。不同模型使用不同的分词器，实际数量会有所差异。",
   "mcp.details.schema.tools.desc": "向大语言模型（LLM）暴露的功能接口以执行操作",
   "mcp.details.schema.tools.empty": "暂无工具",
   "mcp.details.schema.tools.inputSchema": "输入描述",

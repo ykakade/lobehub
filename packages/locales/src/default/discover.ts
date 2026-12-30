@@ -567,6 +567,11 @@ export default {
 
   'mcp.details.schema.title': 'Connector features',
 
+  'mcp.details.schema.tools.contextTokens': '~{{tokens}} tokens',
+
+  'mcp.details.schema.tools.contextTokensTooltip':
+    'Estimated context tokens for all tool definitions. Each model has its own tokenizer, so actual counts vary.',
+
   'mcp.details.schema.tools.desc':
     'Functional interfaces exposed to large language models (LLM) to perform operations',
 

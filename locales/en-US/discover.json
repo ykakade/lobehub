@@ -404,6 +404,8 @@
   "mcp.details.schema.resources.table.uri": "URI",
   "mcp.details.schema.resources.title": "Resource list",
   "mcp.details.schema.title": "Connector features",
+  "mcp.details.schema.tools.contextTokens": "~{{tokens}} tokens",
+  "mcp.details.schema.tools.contextTokensTooltip": "Estimated context tokens for all tool definitions. Each model has its own tokenizer, so actual counts vary.",
   "mcp.details.schema.tools.desc": "Functional interfaces exposed to large language models (LLM) to perform operations",
   "mcp.details.schema.tools.empty": "No tools available",
   "mcp.details.schema.tools.inputSchema": "Input description",

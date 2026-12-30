@@ -28,7 +28,7 @@ import {
   StarIcon,
 } from 'lucide-react';
 import qs from 'query-string';
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -46,6 +46,7 @@ import { socialSelectors } from '@/store/discover/selectors';
 import InstallationIcon from '../../components/MCPDepsIcon';
 import PublishedTime from '../../components/PublishedTime';
 import { useDetailContext } from './DetailProvider';
+import { estimateToolsContextTokens } from './estimateToolsContextTokens';
 
 const timeStyles = stylex.create({
   time: { fontSize: '12px', color: vars.colorTextDescription },
@@ -78,6 +79,7 @@ const Header = memo<{ inModal?: boolean; mobile?: boolean }>(({ mobile: isMobile
     isValidated,
     promptsCount,
     resourcesCount,
+    tools,
     toolsCount,
     deploymentOptions = [],
     category,
@@ -126,6 +128,13 @@ const Header = memo<{ inModal?: boolean; mobile?: boolean }>(({ mobile: isMobile
   const categories = useCategory();
   const cate = categories.find((c) => c.key === category);
 
+  // Token estimation scans every tool schema, so keep it off re-renders from
+  // local Header state (favorite loading, responsive changes).
+  const toolsContextTokens = useMemo(
+    () => (toolsCount ? estimateToolsContextTokens(tools, toolsCount) : undefined),
+    [tools, toolsCount],
+  );
+
   const scores = (
     <Scores
       deploymentOptions={deploymentOptions}
@@ -136,6 +145,7 @@ const Header = memo<{ inModal?: boolean; mobile?: boolean }>(({ mobile: isMobile
       overview={overview}
       promptsCount={promptsCount}
       resourcesCount={resourcesCount}
+      toolsContextTokens={toolsContextTokens}
       toolsCount={toolsCount}
     />
   );

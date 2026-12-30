@@ -18,6 +18,7 @@ import urlJoin from 'url-join';
 
 import { Link } from '@/libs/router';
 import { McpNavKey } from '@/types/discover';
+import { formatNumber } from '@/utils/format';
 
 import {
   calculateScore,
@@ -98,6 +99,8 @@ interface ScoresProps {
   };
   promptsCount?: number;
   resourcesCount?: number;
+  /** Detail-only estimate of all tool definitions, in context tokens. */
+  toolsContextTokens?: number;
   toolsCount?: number;
 }
 
@@ -105,6 +108,7 @@ const Scores = memo<ScoresProps>(
   ({
     identifier,
     promptsCount,
+    toolsContextTokens,
     toolsCount,
     resourcesCount,
     isValidated,
@@ -148,11 +152,11 @@ const Scores = memo<ScoresProps>(
     const scoreResult = calculateScore(scoreItems);
     const { grade, percentage } = scoreResult;
 
-    const showToolts = Boolean(toolsCount && toolsCount > 0);
+    const showTools = Boolean(toolsCount && toolsCount > 0);
     const showResources = Boolean(resourcesCount && resourcesCount > 0);
     const showPrompts = Boolean(promptsCount && promptsCount > 0);
 
-    const showExtra = showToolts || showResources || showPrompts;
+    const showExtra = showTools || showResources || showPrompts;
 
     const scoreTag = (
       <Tooltip title={`${t(`mcp.details.scoreLevel.${grade}.desc`)} (${Math.round(percentage)}%)`}>
@@ -229,18 +233,29 @@ const Scores = memo<ScoresProps>(
             })}
           >
             <Flexbox horizontal align={'center'} className={styles.extraTag} gap={16}>
-              {showToolts && (
-                <Tooltip
-                  title={[
-                    t('mcp.details.schema.tools.title'),
-                    t('mcp.details.schema.tools.desc'),
-                  ].join(': ')}
-                >
-                  <Flexbox horizontal align={'center'} className={styles.extraTagActive} gap={8}>
-                    <Icon icon={HammerIcon} />
-                    {toolsCount}
-                  </Flexbox>
-                </Tooltip>
+              {showTools && (
+                <Flexbox horizontal align={'center'} className={styles.extraTagActive} gap={8}>
+                  <Tooltip
+                    title={[
+                      t('mcp.details.schema.tools.title'),
+                      t('mcp.details.schema.tools.desc'),
+                    ].join(': ')}
+                  >
+                    <Flexbox horizontal align={'center'} gap={8}>
+                      <Icon icon={HammerIcon} />
+                      {toolsCount}
+                    </Flexbox>
+                  </Tooltip>
+                  {toolsContextTokens !== undefined && toolsContextTokens > 0 && (
+                    <Tooltip title={t('mcp.details.schema.tools.contextTokensTooltip')}>
+                      <span>
+                        {t('mcp.details.schema.tools.contextTokens', {
+                          tokens: formatNumber(toolsContextTokens),
+                        })}
+                      </span>
+                    </Tooltip>
+                  )}
+                </Flexbox>
               )}
               {showPrompts && (
                 <Tooltip
